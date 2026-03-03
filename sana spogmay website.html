@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Accessible Color Contrast Checker</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+/* Background Image Area */
+.container {
+  height: 100vh;
+  background-size: cover;
+  background-position: center;
+  transition: background-image 1s ease-in-out;
+  position: relative;
+}
+
+/* Overlay for contrast control */
+.overlay {
+  background-color: rgba(0,0,0,0.6);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Content Box */
+.box {
+  background: white;
+  padding: 20px;
+  width: 300px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+/* Preview Text */
+.preview {
+  padding: 15px;
+  margin: 10px 0;
+  font-size: 20px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="bg">
+  <div class="overlay" id="overlay">
+    <div class="box">
+      <h2>Contrast Checker</h2>
+
+      <label>Text Color</label><br>
+      <input type="color" id="textColor" value="#ffffff"><br><br>
+
+      <label>Overlay Color</label><br>
+      <input type="color" id="bgColor" value="#000000"><br><br>
+
+      <div class="preview" id="previewText">
+        Sample Text
+      </div>
+
+      <p id="result">Contrast Ratio:</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Background images
+const images = [
+  "https://picsum.photos/id/1015/1200/800",
+  "https://picsum.photos/id/1016/1200/800",
+  "https://picsum.photos/id/1025/1200/800"
+];
+
+let index = 0;
+const bg = document.getElementById("bg");
+
+// Change image every 5 seconds
+setInterval(() => {
+  bg.style.backgroundImage = `url(${images[index]})`;
+  index = (index + 1) % images.length;
+}, 5000);
+
+// Contrast calculation
+function luminance(r, g, b) {
+  let a = [r, g, b].map(v => {
+    v /= 255;
+    return v <= 0.03928
+      ? v / 12.92
+      : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+}
+
+function contrast(rgb1, rgb2) {
+  let lum1 = luminance(...rgb1);
+  let lum2 = luminance(...rgb2);
+  let brightest = Math.max(lum1, lum2);
+  let darkest = Math.min(lum1, lum2);
+  return ((brightest + 0.05) / (darkest + 0.05)).toFixed(2);
+}
+
+function hexToRgb(hex) {
+  hex = hex.replace("#", "");
+  return [
+    parseInt(hex.substring(0,2),16),
+    parseInt(hex.substring(2,4),16),
+    parseInt(hex.substring(4,6),16)
+  ];
+}
+
+function updateContrast() {
+  const textColor = document.getElementById("textColor").value;
+  const bgColor = document.getElementById("bgColor").value;
+
+  document.getElementById("previewText").style.color = textColor;
+  document.getElementById("overlay").style.backgroundColor = bgColor + "cc";
+
+  const ratio = contrast(hexToRgb(textColor), hexToRgb(bgColor));
+  const pass = ratio >= 4.5 ? "✅ Pass" : "❌ Fail";
+
+  document.getElementById("result").innerText =
+    `Contrast Ratio: ${ratio} (${pass})`;
+}
+
+document.querySelectorAll("input").forEach(i =>
+  i.addEventListener("input", updateContrast)
+);
+
+updateContrast();
+</script>
+
+</body>
+</html>
